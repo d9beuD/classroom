@@ -122,6 +122,17 @@ final class ChapterRendererTest extends TestCase
         $this->assertStringContainsString('&lt;?', $html);
     }
 
+    public function testCodeAnnotationsMarkTheirLine(): void
+    {
+        $code = $this->section(new Code(), "\$a = 1; // [!code ++]\n\$b = 2;\n")->setLanguage(ChapterSectionLanguage::Php);
+
+        $html = $this->render([$code]);
+
+        $this->assertStringContainsString('has-diff', $html);
+        $this->assertSame(1, substr_count($html, 'class="line diff add"'));
+        $this->assertStringNotContainsString('[!code', $html);
+    }
+
     public function testBackticksInCodeDoNotCloseTheFence(): void
     {
         $html = $this->render([$this->section(new Code(), "Use ```php to start a block.\n````\nstill code")]);

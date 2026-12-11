@@ -11,7 +11,7 @@
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.8",
         "league/commonmark": "^2.10",
-        "oxmark/oxmark": "^0.3.1",
+        "oxmark/oxmark": "^0.4",
         "phpdocumentor/reflection-docblock": "^6.0",
         "phpstan/phpdoc-parser": "^2.4",
         "sensiolabs/typescript-bundle": "^0.2.2",

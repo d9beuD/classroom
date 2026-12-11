@@ -200,8 +200,7 @@ button[data-sortable-handle]:active {
 }
 
 .chapter-content pre.shiki .line {
-  /* Beats oxmark's inline style="display: inline". */
-  display: inline-block !important;
+  display: inline-block;
   width: 100%;
   padding-inline: 1.5rem 1rem;
 }

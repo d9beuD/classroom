@@ -37,7 +37,7 @@ RUN install-php-extensions \
 
 # oxmark (Comark Markdown, Shiki highlighting, Mermaid SVG for chapters): PIE downloads the prebuilt binary, no Rust needed.
 COPY --from=ghcr.io/php/pie:1.6.2-bin /pie /usr/bin/pie
-RUN pie install oxmark/oxmark-php-ext:^0.3 && php --ri oxmark
+RUN pie install oxmark/oxmark-php-ext:^0.4 && php --ri oxmark
 
 # Composer for PHP dependencies
 RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer

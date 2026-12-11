@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "06f3d5f87afcc69f85f3f994c8b5fbe0",
+    "content-hash": "29283a8b4f9e0daa1b65e5e326e372b7",
     "packages": [
         {
             "name": "composer/semver",
@@ -1823,20 +1823,20 @@
         },
         {
             "name": "oxmark/oxmark",
-            "version": "v0.3.1",
+            "version": "v0.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxmark/oxmark-php.git",
-                "reference": "4c0149459ed3812f84810cc36e3b4e4f1160cc3a"
+                "reference": "6b5d6bf8cf3ba1d8e79442fca5c4a6f3adfebeeb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxmark/oxmark-php/zipball/4c0149459ed3812f84810cc36e3b4e4f1160cc3a",
-                "reference": "4c0149459ed3812f84810cc36e3b4e4f1160cc3a",
+                "url": "https://api.github.com/repos/oxmark/oxmark-php/zipball/6b5d6bf8cf3ba1d8e79442fca5c4a6f3adfebeeb",
+                "reference": "6b5d6bf8cf3ba1d8e79442fca5c4a6f3adfebeeb",
                 "shasum": ""
             },
             "require": {
-                "ext-oxmark": "^0.3.0",
+                "ext-oxmark": "^0.4.0",
                 "php": ">=8.4"
             },
             "require-dev": {
@@ -1858,10 +1858,10 @@
             "description": "Markdown rendering with Mermaid diagrams and Shiki syntax highlighting, powered by a native PHP extension.",
             "support": {
                 "issues": "https://github.com/oxmark/oxmark-php/issues",
-                "source": "https://github.com/oxmark/oxmark-php/tree/v0.3.1"
+                "source": "https://github.com/oxmark/oxmark-php/tree/v0.4.0"
             },
-            "time": "2026-12-09T11:51:46+00:00",
-            "published-time": "2026-12-09T11:52:01+00:00"
+            "time": "2026-12-11T15:56:00+00:00",
+            "published-time": "2026-12-11T15:56:14+00:00"
         },
         {
             "name": "phpdocumentor/reflection-common",

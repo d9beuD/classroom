@@ -16,6 +16,7 @@ use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use League\CommonMark\MarkdownConverter;
 use Oxmark\Renderer;
 use Oxmark\RenderOptions;
+use Oxmark\Transformer;
 
 /**
  * Renders a chapter's sections, in position order, to the HTML stored on the chapter.
@@ -52,7 +53,7 @@ final class ChapterRenderer
         $environment->addRenderer(LucideIcon::class, $icons);
 
         $this->converter = new MarkdownConverter($environment);
-        $this->oxmark = new Renderer(new RenderOptions());
+        $this->oxmark = new Renderer(new RenderOptions(transformers: Transformer::notations()));
     }
 
     /**
