@@ -200,8 +200,14 @@ button[data-sortable-handle]:active {
 }
 
 .chapter-content pre.shiki .line {
-  display: inline-block;
+  /* Beats oxmark's inline style="display: inline". */
+  display: inline-block !important;
   width: 100%;
+  padding-inline: 1.5rem 1rem;
+}
+
+/* A language oxmark doesn't know: plain code, without .line spans. */
+.chapter-content pre.shiki code:not(:has(.line)) {
   padding-inline: 1.5rem 1rem;
 }
 
@@ -248,18 +254,16 @@ button[data-sortable-handle]:active {
   filter: none;
 }
 
-/* Shiki writes light colours inline and dark ones in --shiki-dark variables; its <pre> is data-bs-theme="dark". */
-.chapter-content .shiki[data-bs-theme="dark"],
-[data-bs-theme="dark"] .chapter-content .shiki {
-  background-color: var(--shiki-dark-bg) !important;
+/* Code blocks are always dark: Shiki writes light colours inline and dark ones in --shiki-dark variables.
+   The fallbacks are github-dark's, as oxmark sets no colours on the <pre> (chapters rendered before it did). */
+.chapter-content .shiki {
+  background-color: var(--shiki-dark-bg, #24292e) !important;
 }
 
 /* Colours only: the line backgrounds of the transformers stay. */
-.chapter-content .shiki[data-bs-theme="dark"],
-.chapter-content .shiki[data-bs-theme="dark"] span,
-[data-bs-theme="dark"] .chapter-content .shiki,
-[data-bs-theme="dark"] .chapter-content .shiki span {
-  color: var(--shiki-dark) !important;
+.chapter-content .shiki,
+.chapter-content .shiki span {
+  color: var(--shiki-dark, #e1e4e8) !important;
   font-style: var(--shiki-dark-font-style) !important;
   font-weight: var(--shiki-dark-font-weight) !important;
   text-decoration: var(--shiki-dark-text-decoration) !important;

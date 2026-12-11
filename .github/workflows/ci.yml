@@ -28,6 +28,9 @@ jobs:
           coverage: none
       # Its cache:clear script builds var/cache/dev, whose container XML PHPStan and Rector read.
       - uses: ramsey/composer-install@v4
+        with:
+          # Native extension of oxmark/oxmark, only needed to render chapters (Dockerfile).
+          composer-options: --ignore-platform-req=ext-oxmark
       - name: php-cs-fixer, Rector and PHPStan
         run: composer lint
         env:
