@@ -10,7 +10,7 @@ const loadMermaid = () => mermaidPromise ??= import(MERMAID_URL).then(({ default
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: 'strict',
-    // Same themes as the server rendering (docker/renderer).
+    // Same themes as the server rendering (ChapterRenderer).
     theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'redux-dark-color' : 'redux-color',
   })
   return mermaid

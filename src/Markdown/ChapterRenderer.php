@@ -14,6 +14,9 @@ use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use League\CommonMark\MarkdownConverter;
+use Oxmark\Renderer;
+use Oxmark\RenderOptions;
+use Oxmark\Transformer;
 
 /**
  * Renders a chapter's sections, in position order, to the HTML stored on the chapter.
@@ -22,19 +25,23 @@ use League\CommonMark\MarkdownConverter;
  * their > prefix, and callouts a wrapper div coloured by their variant. Raw HTML written in a
  * section is escaped, except a Lucide icon tag (see LucideIconSyntax).
  *
- * Code and Mermaid sections hold raw code (no ``` fence). They are rendered by the renderer
- * service (Shiki highlighting, Mermaid SVG in a light and a dark theme); if it fails, they fall back to a fenced code block.
+ * Code and Mermaid sections hold raw code (no ``` fence). They are rendered by the oxmark extension
+ * (Shiki highlighting, Mermaid SVG in a light and a dark theme); an invalid diagram stays a code block.
  */
 final class ChapterRenderer
 {
+    /** Mermaid directive of the dark rendering, Mermaid 12's dark counterpart of its default look. */
+    private const string DARK_THEME = "%%{init: {\"theme\": \"redux-dark-color\"}}%%\n";
+
     private readonly MarkdownConverter $converter;
+
+    private readonly Renderer $oxmark;
 
     /** Whether the current render ignores the diagrams stored on the sections. */
     private bool $force = false;
 
-    public function __construct(
-        private readonly RendererClient $renderer,
-    ) {
+    public function __construct()
+    {
         $environment = new Environment([
             'html_input' => 'escape',
             'allow_unsafe_links' => false,
@@ -46,6 +53,7 @@ final class ChapterRenderer
         $environment->addRenderer(LucideIcon::class, $icons);
 
         $this->converter = new MarkdownConverter($environment);
+        $this->oxmark = new Renderer(new RenderOptions(transformers: Transformer::notations()));
     }
 
     /**
@@ -84,15 +92,13 @@ final class ChapterRenderer
 
     private function code(string $code, string $language): string
     {
-        return $this->renderer->highlight(rtrim($code, "\n"), $language)
-            ?? $this->markdown($this->fence($code, $language));
+        return $this->oxmark($this->fence($code, $language));
     }
 
     /**
      * A light and a dark rendering, one of which app.css hides, as Mermaid writes its colours in the SVG.
      *
      * The figure is stored on the section with the hash of its code, and reused while the code is unchanged.
-     * A failed rendering isn't stored, so the next save tries again.
      */
     private function diagram(Mermaid $section, string $code): string
     {
@@ -101,14 +107,15 @@ final class ChapterRenderer
             return $section->getRenderedContent();
         }
 
-        // Derived from the code, not the diagram's rank, so adding or moving a diagram leaves the others' stored SVG valid.
+        // oxmark derives the SVG ids from the Markdown, so the light and dark renderings get their own.
         // shortcut: two identical diagrams in one chapter share an SVG id (same styles, so no visible effect); dedupe if that ever matters.
-        $id = 'mermaid-'.substr($hash, 0, 12);
-        $light = $this->renderer->mermaid($code, $id.'-light');
-        $dark = null !== $light ? $this->renderer->mermaid($code, $id.'-dark', 'dark') : null;
-        if (null === $dark) {
-            return $this->markdown($this->fence($code, 'mermaid'));
+        $light = $this->oxmark($this->fence($code, 'mermaid'));
+        // An invalid diagram comes back as a highlighted code block.
+        if (!str_contains($light, '<svg')) {
+            return $light;
         }
+        // After the front matter, if any, which Mermaid only reads at the very start.
+        $dark = $this->oxmark($this->fence(preg_replace('/\A(---\n.*?\n---\n)?/s', '$1'.self::DARK_THEME, $code, 1) ?? $code, 'mermaid'));
 
         $figure = "<figure class=\"mermaid-diagram\">\n<div class=\"mermaid-light\">".$light."</div>\n<div class=\"mermaid-dark\">".$dark."</div>\n</figure>\n";
         $section->setRendered($hash, $figure);
@@ -127,6 +134,11 @@ final class ChapterRenderer
         $fence = str_repeat('`', max(3, $longestRun + 1));
 
         return $fence.$info."\n".rtrim($code, "\n")."\n".$fence;
+    }
+
+    private function oxmark(string $markdown): string
+    {
+        return $this->oxmark->render($markdown)->html;
     }
 
     private function markdown(string $markdown): string

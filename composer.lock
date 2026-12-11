@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "eac88c11cc18f3e2320611bea8353d2c",
+    "content-hash": "29283a8b4f9e0daa1b65e5e326e372b7",
     "packages": [
         {
             "name": "composer/semver",
@@ -1820,6 +1820,48 @@
             },
             "time": "2026-10-20T17:07:56+00:00",
             "published-time": "2026-10-20T17:48:30+00:00"
+        },
+        {
+            "name": "oxmark/oxmark",
+            "version": "v0.4.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/oxmark/oxmark-php.git",
+                "reference": "6b5d6bf8cf3ba1d8e79442fca5c4a6f3adfebeeb"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/oxmark/oxmark-php/zipball/6b5d6bf8cf3ba1d8e79442fca5c4a6f3adfebeeb",
+                "reference": "6b5d6bf8cf3ba1d8e79442fca5c4a6f3adfebeeb",
+                "shasum": ""
+            },
+            "require": {
+                "ext-oxmark": "^0.4.0",
+                "php": ">=8.4"
+            },
+            "require-dev": {
+                "friendsofphp/php-cs-fixer": "^3.95",
+                "phpstan/phpstan": "^2.3",
+                "phpunit/phpunit": "^12.5",
+                "rector/rector": "^2.9"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Oxmark\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "Apache-2.0"
+            ],
+            "description": "Markdown rendering with Mermaid diagrams and Shiki syntax highlighting, powered by a native PHP extension.",
+            "support": {
+                "issues": "https://github.com/oxmark/oxmark-php/issues",
+                "source": "https://github.com/oxmark/oxmark-php/tree/v0.4.0"
+            },
+            "time": "2026-12-11T15:56:00+00:00",
+            "published-time": "2026-12-11T15:56:14+00:00"
         },
         {
             "name": "phpdocumentor/reflection-common",

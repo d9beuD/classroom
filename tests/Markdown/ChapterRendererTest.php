@@ -13,56 +13,21 @@ use App\Entity\Title;
 use App\EntityEnum\ChapterSectionLanguage;
 use App\EntityEnum\ChapterSectionVariant;
 use App\Markdown\ChapterRenderer;
-use App\Markdown\RendererClient;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
-use Symfony\Component\HttpClient\MockHttpClient;
-use Symfony\Component\HttpClient\Response\JsonMockResponse;
-use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class ChapterRendererTest extends TestCase
 {
     /**
-     * Requests sent to the renderer service: [path, decoded JSON payload].
-     *
-     * @var list<array{string, mixed}>
+     * @param list<ChapterSection> $sections
      */
-    private array $requests = [];
-
-    /**
-     * @param list<ChapterSection>                                                       $sections
-     * @param (callable(string $path, array<string, mixed> $payload): MockResponse)|null $service  answers of the renderer service; null: it is down
-     */
-    private function render(array $sections, ?callable $service = null, bool $force = false): string
+    private function render(array $sections, bool $force = false): string
     {
         $chapter = new Chapter();
         foreach ($sections as $section) {
             $chapter->addSection($section);
         }
 
-        return $this->renderer($service)->render($chapter, $force);
-    }
-
-    /**
-     * @param (callable(string $path, array<string, mixed> $payload): MockResponse)|null $service
-     */
-    private function renderer(?callable $service): ChapterRenderer
-    {
-        $httpClient = new MockHttpClient(function (string $method, string $url, array $options) use ($service): MockResponse {
-            $path = (string) parse_url($url, \PHP_URL_PATH);
-            $payload = json_decode($options['body'], true);
-            $this->requests[] = [$path, $payload];
-
-            return $service ? $service($path, $payload) : new MockResponse('', ['http_code' => 503]);
-        });
-
-        return new ChapterRenderer(new RendererClient($httpClient, 'http://renderer:3000', new NullLogger()));
-    }
-
-    // A method, as PHPStan would narrow $this->requests after a first assertion on it.
-    private function requestCount(): int
-    {
-        return \count($this->requests);
+        return new ChapterRenderer()->render($chapter, $force);
     }
 
     /**
@@ -85,38 +50,6 @@ final class ChapterRendererTest extends TestCase
         ]);
 
         $this->assertSame("<p>First</p>\n<p>Second</p>\n", $html);
-    }
-
-    public function testCodeFallsBackToAFencedBlockWithItsLanguage(): void
-    {
-        $code = $this->section(new Code(), "<?php\necho \$a;")->setLanguage(ChapterSectionLanguage::Php);
-
-        $this->assertSame(
-            "<pre><code class=\"language-php\">&lt;?php\necho \$a;\n</code></pre>\n",
-            $this->render([$code]),
-        );
-    }
-
-    public function testBackticksInCodeDoNotCloseTheFence(): void
-    {
-        $html = $this->render([$this->section(new Code(), "Use ```php to start a block.\n````\nstill code")]);
-
-        $this->assertSame("<pre><code>Use ```php to start a block.\n````\nstill code\n</code></pre>\n", $html);
-    }
-
-    public function testCodeLooksLikeMarkdownIsNotInterpreted(): void
-    {
-        $code = $this->section(new Code(), '# Not a title')->setLanguage(ChapterSectionLanguage::Markdown);
-
-        $this->assertSame("<pre><code class=\"language-markdown\"># Not a title\n</code></pre>\n", $this->render([$code]));
-    }
-
-    public function testMermaidFallsBackToAFencedBlock(): void
-    {
-        $this->assertSame(
-            "<pre><code class=\"language-mermaid\">flowchart LR\n  A --&gt; B\n</code></pre>\n",
-            $this->render([$this->section(new Mermaid(), "flowchart LR\n  A --> B")]),
-        );
     }
 
     public function testHeadingUsesItsLevelOnOneLine(): void
@@ -178,100 +111,96 @@ final class ChapterRendererTest extends TestCase
         $this->assertSame('', $this->render([$this->section(new Content(), "  \n ")]));
     }
 
-    public function testCodeIsHighlightedByTheRendererService(): void
+    public function testCodeIsHighlighted(): void
     {
-        $code = $this->section(new Code(), "echo \$a;\n")->setLanguage(ChapterSectionLanguage::Php);
+        $code = $this->section(new Code(), "<?php\necho \$a;\n")->setLanguage(ChapterSectionLanguage::Php);
 
-        $html = $this->render([$code], fn (): MockResponse => new JsonMockResponse(['html' => '<pre class="shiki">php</pre>']));
+        $html = $this->render([$code]);
 
-        $this->assertSame('<pre class="shiki">php</pre>', $html);
-        $this->assertSame([['/highlight', ['code' => 'echo $a;', 'lang' => 'php']]], $this->requests);
+        $this->assertStringStartsWith('<pre data-language="php" class="shiki', $html);
+        $this->assertSame(2, substr_count($html, 'class="line"'));
+        $this->assertStringContainsString('&lt;?', $html);
     }
 
-    public function testCodeWithoutLanguageIsHighlightedAsPlainText(): void
+    public function testCodeAnnotationsMarkTheirLine(): void
     {
-        $this->render([$this->section(new Code(), 'x')], fn (): MockResponse => new JsonMockResponse(['html' => '']));
+        $code = $this->section(new Code(), "\$a = 1; // [!code ++]\n\$b = 2;\n")->setLanguage(ChapterSectionLanguage::Php);
 
-        $this->assertSame([['/highlight', ['code' => 'x', 'lang' => '']]], $this->requests);
+        $html = $this->render([$code]);
+
+        $this->assertStringContainsString('has-diff', $html);
+        $this->assertSame(1, substr_count($html, 'class="line diff add"'));
+        $this->assertStringNotContainsString('[!code', $html);
     }
 
-    public function testDiagramsAreRenderedInBothThemesWithUniqueSvgIds(): void
+    public function testBackticksInCodeDoNotCloseTheFence(): void
     {
-        $html = $this->render(
-            [
-                $this->section(new Mermaid(), 'flowchart LR', 0),
-                $this->section(new Mermaid(), 'pie', 1),
-            ],
-            fn (string $path, array $payload): MockResponse => new JsonMockResponse(['svg' => '<svg id="'.$payload['svgId'].'" theme="'.$payload['theme'].'"/>']),
+        $html = $this->render([$this->section(new Code(), "Use ```php to start a block.\n````\nstill code")]);
+
+        $this->assertSame(1, substr_count($html, '<pre'));
+        $this->assertSame("Use ```php to start a block.\n````\nstill code\n", html_entity_decode(strip_tags($html)));
+    }
+
+    public function testCodeThatLooksLikeMarkdownIsNotInterpreted(): void
+    {
+        $html = $this->render([$this->section(new Code(), '# Not a title')->setLanguage(ChapterSectionLanguage::Markdown)]);
+
+        $this->assertStringStartsWith('<pre', $html);
+        $this->assertStringNotContainsString('<h1', $html);
+    }
+
+    public function testCodeWithoutLanguageIsPlainText(): void
+    {
+        $html = $this->render([$this->section(new Code(), 'a < b')]);
+
+        $this->assertStringStartsWith('<pre class="shiki', $html);
+        $this->assertSame("a < b\n", html_entity_decode(strip_tags($html)));
+    }
+
+    public function testDiagramsAreRenderedInBothThemes(): void
+    {
+        $html = $this->render([$this->section(new Mermaid(), "flowchart LR\n  A --> B")]);
+
+        $this->assertMatchesRegularExpression(
+            '#^<figure class="mermaid-diagram">\n<div class="mermaid-light">.*<svg id="([^"]+)".*</div>\n<div class="mermaid-dark">.*<svg id="(?!\1")[^"]+".*</div>\n</figure>\n$#s',
+            $html,
+            'Two SVGs with their own ids.',
         );
+        [$light, $dark] = explode('<div class="mermaid-dark">', $html);
+        $this->assertStringNotContainsString('fill:#ccc', $light);
+        $this->assertStringContainsString('fill:#ccc', $dark, 'redux-dark-color text.');
+    }
 
-        $figure = function (string $code): string {
-            $id = 'mermaid-'.substr(hash('xxh128', $code), 0, 12);
+    public function testDarkThemeKeepsTheFrontMatter(): void
+    {
+        $html = $this->render([$this->section(new Mermaid(), "---\ntitle: Étapes\n---\nflowchart LR\n  A --> B")]);
 
-            return "<figure class=\"mermaid-diagram\">\n"
-                ."<div class=\"mermaid-light\"><svg id=\"$id-light\" theme=\"light\"/></div>\n"
-                ."<div class=\"mermaid-dark\"><svg id=\"$id-dark\" theme=\"dark\"/></div>\n"
-                ."</figure>\n";
-        };
-        $this->assertSame($figure('flowchart LR').$figure('pie'), $html);
+        $this->assertSame(2, substr_count($html, '>Étapes<'));
+        $this->assertSame(2, substr_count($html, '<svg'));
     }
 
     public function testUnchangedDiagramIsNotRenderedAgain(): void
     {
-        $diagram = $this->section(new Mermaid(), 'pie');
-        $service = fn (): MockResponse => new JsonMockResponse(['svg' => '<svg/>']);
-
-        $first = $this->render([$diagram], $service);
-        $second = $this->render([$diagram], $service);
-
-        $this->assertSame($first, $second);
-        $this->assertSame(2, $this->requestCount(), 'Only the first render calls the service (light + dark).');
-
-        $diagram->setContent('flowchart LR');
-        $this->render([$diagram], $service);
-        $this->assertSame(4, $this->requestCount(), 'Changed code is rendered again.');
-
-        $this->render([$diagram], $service, force: true);
-        $this->assertSame(6, $this->requestCount(), 'A forced render ignores the stored diagram.');
-    }
-
-    public function testFailedDiagramIsNotStored(): void
-    {
-        $diagram = $this->section(new Mermaid(), 'pie');
-
+        $diagram = $this->section(new Mermaid(), "flowchart LR\n  A --> B");
         $this->render([$diagram]);
-        $this->assertNull($diagram->getRenderedHash());
+        $diagram->setRendered((string) $diagram->getRenderedHash(), 'stored');
 
-        $html = $this->render([$diagram], fn (): MockResponse => new JsonMockResponse(['svg' => '<svg/>']));
-        $this->assertStringContainsString('<figure class="mermaid-diagram">', $html);
-    }
+        $this->assertSame('stored', $this->render([$diagram]));
+        $this->assertStringStartsWith('<figure', $this->render([$diagram], force: true), 'A forced render ignores the stored diagram.');
 
-    public function testDiagramFallsBackToItsCodeWhenTheDarkRenderingFails(): void
-    {
-        $html = $this->render(
-            [$this->section(new Mermaid(), 'pie')],
-            fn (string $path, array $payload): MockResponse => 'dark' === $payload['theme']
-                ? new MockResponse('', ['http_code' => 503])
-                : new JsonMockResponse(['svg' => '<svg/>']),
-        );
-
-        $this->assertSame("<pre><code class=\"language-mermaid\">pie\n</code></pre>\n", $html);
+        $diagram->setRendered((string) $diagram->getRenderedHash(), 'stored');
+        $diagram->setContent("flowchart TD\n  A --> B");
+        $this->assertStringStartsWith('<figure', $this->render([$diagram]), 'Changed code is rendered again.');
     }
 
     public function testInvalidDiagramFallsBackToItsCode(): void
     {
-        $html = $this->render(
-            [$this->section(new Mermaid(), 'flowchart LR\n  A -->')],
-            fn (): MockResponse => new JsonMockResponse(['error' => 'Parse error'], ['http_code' => 422]),
-        );
+        $diagram = $this->section(new Mermaid(), "flowchart LR\n  A -->");
 
-        $this->assertSame("<pre><code class=\"language-mermaid\">flowchart LR\\n  A --&gt;\n</code></pre>\n", $html);
-    }
+        $html = $this->render([$diagram]);
 
-    public function testOtherSectionsDoNotCallTheRendererService(): void
-    {
-        $this->render([$this->section(new Content(), 'Texte')]);
-
-        $this->assertSame([], $this->requests);
+        $this->assertStringStartsWith('<pre data-language="mermaid"', $html);
+        $this->assertStringContainsString('A --&gt;', $html);
+        $this->assertNull($diagram->getRenderedHash(), 'Not stored.');
     }
 }

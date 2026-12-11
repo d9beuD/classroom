@@ -6,14 +6,11 @@ use App\Command\RenderChaptersCommand;
 use App\Entity\Chapter;
 use App\Entity\Content;
 use App\Markdown\ChapterRenderer;
-use App\Markdown\RendererClient;
 use App\Repository\ChapterRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\HttpClient\MockHttpClient;
 
 final class RenderChaptersCommandTest extends TestCase
 {
@@ -29,7 +26,7 @@ final class RenderChaptersCommandTest extends TestCase
         $repository->method('findAll')->willReturn($chapters);
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects($this->once())->method('flush');
-        $renderer = new ChapterRenderer(new RendererClient(new MockHttpClient(), 'http://renderer:3000', new NullLogger()));
+        $renderer = new ChapterRenderer();
 
         $application = new Application();
         $application->addCommand(new RenderChaptersCommand($repository, $renderer, $entityManager));

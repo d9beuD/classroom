@@ -97,7 +97,8 @@ Three specifics worth spelling out, because they are easy to get wrong:
   http://localhost:8000 (phpMyAdmin on :8080); `make init` builds and sets it up
   from scratch. Run every PHP command inside the `app` container:
   `docker compose exec app bin/console ...`, `docker compose exec app composer ...`.
-  The `renderer` service (Shiki + Mermaid) is only reachable from `app`.
+  Chapters are rendered (Shiki, Mermaid) by the native `oxmark` extension built
+  into the image, so Composer only installs inside the container.
 - When something fails, read `var/log/dev.log` and the web profiler
   (`/_profiler`) before changing code.
 - If `maker-bundle` is installed, prefer `bin/console make:*` with every argument
